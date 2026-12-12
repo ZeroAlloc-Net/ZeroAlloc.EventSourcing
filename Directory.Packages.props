@@ -32,7 +32,6 @@
     <PackageVersion Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" Version="5.6.0" />
     <PackageVersion Include="AwesomeAssertions"                   Version="9.6.0" />
     <PackageVersion Include="coverlet.collector"                 Version="10.1.1" />
-    <PackageVersion Include="Npgsql"                             Version="10.0.4" />
     <PackageVersion Include="NSubstitute"                        Version="6.2.0" />
     <PackageVersion Include="Microsoft.Data.SqlClient"           Version="7.1.2" />
     <!-- CVE-2026-84008 / GHSA-846f-f764-76mx and GHSA-2fmv-rv2c-59x7: Microsoft.Data.SqlClient
@@ -40,8 +39,6 @@
          ZeroAlloc.EventSourcing.Sql and .SqlServer reference Pkcs directly so the shipped packages
          depend on a patched version; transitive pinning covers the tests and smoke projects. Remove
          this entry and the two direct references once SqlClient depends on a patched Pkcs. -->
-    <PackageVersion Include="System.Security.Cryptography.Pkcs"  Version="10.0.16" />
-    <PackageVersion Include="Microsoft.Data.Sqlite"              Version="10.0.16" />
     <!-- CVE-2025-6965 / GHSA-2m69-gcr7-jv3q: Microsoft.Data.Sqlite 10.0.9 pulls
          SQLitePCLRaw.lib.e_sqlite3 2.1.11 (bundles SQLite < 3.50.2). Pin the native
          binary to 3.50.3 (SQLite 3.50.3) via transitive pinning. core/provider stay
@@ -53,6 +50,17 @@
     <PackageVersion Include="BenchmarkDotNet"                    Version="0.15.8" />
     <PackageVersion Include="Confluent.Kafka"                    Version="2.16.0" />
     <PackageVersion Include="Testcontainers.Kafka"               Version="4.17.0" />
+    <PackageVersion Include="ZeroAlloc.Mediator"                Version="5.1.5" />
+    <PackageVersion Include="ZeroAlloc.Mediator.Generator"      Version="5.1.5" />
+  </ItemGroup>
+  <!-- The .NET runtime packages and Npgsql are pinned once per target framework: net10.0 takes the 10.x
+       line and net11.0 the 11.x line, so a consumer on .NET 10 is not moved onto the 11.0 packages by a
+       library upgrade. Npgsql 11.0.0 net10.0 assets depend on the 11.0 DependencyInjection and Logging
+       abstractions, so net10.0 stays on Npgsql 10.0.x. The shared Renovate preset keeps the 10.x entries
+       on 10.x, and renovate.json does the same for Npgsql. Lift when net10.0 leaves TargetFrameworks. -->
+  <ItemGroup Condition="'$(TargetFramework)' != 'net11.0'">
+    <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Data.Sqlite" Version="10.0.16" />
     <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="10.0.16" />
     <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.16" />
     <PackageVersion Include="Microsoft.Extensions.Diagnostics.HealthChecks.Abstractions" Version="10.0.16" />
@@ -61,7 +69,19 @@
     <PackageVersion Include="Microsoft.Extensions.Hosting" Version="10.0.16" />
     <PackageVersion Include="Microsoft.Extensions.Hosting.Abstractions" Version="10.0.16" />
     <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.16" />
-    <PackageVersion Include="ZeroAlloc.Mediator"                Version="5.1.5" />
-    <PackageVersion Include="ZeroAlloc.Mediator.Generator"      Version="5.1.5" />
+    <PackageVersion Include="Npgsql" Version="10.0.4" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(TargetFramework)' == 'net11.0'">
+    <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Data.Sqlite" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.Diagnostics.HealthChecks.Abstractions" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.Diagnostics.HealthChecks" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.Logging" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.Hosting" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.Hosting.Abstractions" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="11.0.1" />
+    <PackageVersion Include="Npgsql" Version="11.0.0" />
   </ItemGroup>
 </Project>
