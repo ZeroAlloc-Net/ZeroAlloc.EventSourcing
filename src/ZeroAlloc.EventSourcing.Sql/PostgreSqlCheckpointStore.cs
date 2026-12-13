@@ -27,9 +27,8 @@ public sealed class PostgreSqlCheckpointStore : ICheckpointStore, IAsyncDisposab
     /// </summary>
     public async ValueTask EnsureSchemaAsync(CancellationToken ct = default)
     {
-        #pragma warning disable MA0004
-        await using var connection = await _dataSource.OpenConnectionAsync(ct).ConfigureAwait(false);
-        #pragma warning restore MA0004
+        var connection = await _dataSource.OpenConnectionAsync(ct).ConfigureAwait(false);
+        await using var connectionScope = connection.ConfigureAwait(false);
         using var command = connection.CreateCommand();
         command.CommandText = $@"
             CREATE TABLE IF NOT EXISTS {TableName} (
@@ -46,9 +45,8 @@ public sealed class PostgreSqlCheckpointStore : ICheckpointStore, IAsyncDisposab
     {
         ValidateConsumerId(consumerId);
 
-        #pragma warning disable MA0004
-        await using var connection = await _dataSource.OpenConnectionAsync(ct).ConfigureAwait(false);
-        #pragma warning restore MA0004
+        var connection = await _dataSource.OpenConnectionAsync(ct).ConfigureAwait(false);
+        await using var connectionScope = connection.ConfigureAwait(false);
         using var command = connection.CreateCommand();
         command.CommandText = $"SELECT position FROM {TableName} WHERE consumer_id = @consumer_id";
         command.Parameters.AddWithValue("@consumer_id", consumerId);
@@ -64,9 +62,8 @@ public sealed class PostgreSqlCheckpointStore : ICheckpointStore, IAsyncDisposab
     {
         ValidateConsumerId(consumerId);
 
-        #pragma warning disable MA0004
-        await using var connection = await _dataSource.OpenConnectionAsync(ct).ConfigureAwait(false);
-        #pragma warning restore MA0004
+        var connection = await _dataSource.OpenConnectionAsync(ct).ConfigureAwait(false);
+        await using var connectionScope = connection.ConfigureAwait(false);
         using var command = connection.CreateCommand();
         command.CommandText = $@"
             INSERT INTO {TableName} (consumer_id, position, updated_at)
@@ -86,9 +83,8 @@ public sealed class PostgreSqlCheckpointStore : ICheckpointStore, IAsyncDisposab
     {
         ValidateConsumerId(consumerId);
 
-        #pragma warning disable MA0004
-        await using var connection = await _dataSource.OpenConnectionAsync(ct).ConfigureAwait(false);
-        #pragma warning restore MA0004
+        var connection = await _dataSource.OpenConnectionAsync(ct).ConfigureAwait(false);
+        await using var connectionScope = connection.ConfigureAwait(false);
         using var command = connection.CreateCommand();
         command.CommandText = $"DELETE FROM {TableName} WHERE consumer_id = @consumer_id";
         command.Parameters.AddWithValue("@consumer_id", consumerId);

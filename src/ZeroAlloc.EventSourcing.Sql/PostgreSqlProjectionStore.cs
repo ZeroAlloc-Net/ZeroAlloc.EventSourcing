@@ -40,10 +40,10 @@ public sealed class PostgreSqlProjectionStore : IProjectionStore
     /// <param name="ct">A cancellation token.</param>
     public async ValueTask EnsureSchemaAsync(CancellationToken ct = default)
     {
-        #pragma warning disable MA0004
-        await using var connection = await _dataSource.OpenConnectionAsync(ct).ConfigureAwait(false);
-        await using var tx = await connection.BeginTransactionAsync(ct).ConfigureAwait(false);
-        #pragma warning restore MA0004
+        var connection = await _dataSource.OpenConnectionAsync(ct).ConfigureAwait(false);
+        await using var connectionScope = connection.ConfigureAwait(false);
+        var tx = await connection.BeginTransactionAsync(ct).ConfigureAwait(false);
+        await using var txScope = tx.ConfigureAwait(false);
         using var command = connection.CreateCommand();
         command.Transaction = tx;
         command.CommandText = EnsureSchemaSql;
@@ -80,9 +80,8 @@ public sealed class PostgreSqlProjectionStore : IProjectionStore
         ArgumentException.ThrowIfNullOrWhiteSpace(key);
         ValidateKey(key);
 
-        #pragma warning disable MA0004
-        await using var connection = await _dataSource.OpenConnectionAsync(ct).ConfigureAwait(false);
-        #pragma warning restore MA0004
+        var connection = await _dataSource.OpenConnectionAsync(ct).ConfigureAwait(false);
+        await using var connectionScope = connection.ConfigureAwait(false);
         using var command = connection.CreateCommand();
         command.CommandText = $@"
             INSERT INTO {TableName} (projection_key, state, updated_at)
@@ -103,9 +102,8 @@ public sealed class PostgreSqlProjectionStore : IProjectionStore
         ArgumentException.ThrowIfNullOrWhiteSpace(key);
         ValidateKey(key);
 
-        #pragma warning disable MA0004
-        await using var connection = await _dataSource.OpenConnectionAsync(ct).ConfigureAwait(false);
-        #pragma warning restore MA0004
+        var connection = await _dataSource.OpenConnectionAsync(ct).ConfigureAwait(false);
+        await using var connectionScope = connection.ConfigureAwait(false);
         using var command = connection.CreateCommand();
         command.CommandText = $"SELECT state FROM {TableName} WHERE projection_key = @projection_key";
         command.Parameters.AddWithValue("@projection_key", key);
@@ -120,9 +118,8 @@ public sealed class PostgreSqlProjectionStore : IProjectionStore
         ArgumentException.ThrowIfNullOrWhiteSpace(key);
         ValidateKey(key);
 
-        #pragma warning disable MA0004
-        await using var connection = await _dataSource.OpenConnectionAsync(ct).ConfigureAwait(false);
-        #pragma warning restore MA0004
+        var connection = await _dataSource.OpenConnectionAsync(ct).ConfigureAwait(false);
+        await using var connectionScope = connection.ConfigureAwait(false);
         using var command = connection.CreateCommand();
         command.CommandText = $"DELETE FROM {TableName} WHERE projection_key = @projection_key";
         command.Parameters.AddWithValue("@projection_key", key);

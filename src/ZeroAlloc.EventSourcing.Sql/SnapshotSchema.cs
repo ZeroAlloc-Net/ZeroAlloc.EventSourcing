@@ -56,9 +56,7 @@ public static class SnapshotSchema
         ArgumentNullException.ThrowIfNull(dataSource);
 
         var conn = await dataSource.OpenConnectionAsync(ct).ConfigureAwait(false);
-        #pragma warning disable MA0004
-        await using var _ = conn;
-        #pragma warning restore MA0004
+        await using var _ = conn.ConfigureAwait(false);
         using var cmd = conn.CreateCommand();
         cmd.CommandText = PostgreSqlCreateTable;
         await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
