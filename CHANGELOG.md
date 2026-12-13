@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.0.3](https://github.com/ZeroAlloc-Net/ZeroAlloc.EventSourcing/compare/ZeroAlloc.EventSourcing-v2.0.2...ZeroAlloc.EventSourcing-v2.0.3) (2026-12-13)
+
+
+### Bug Fixes
+
+* **deps:** split runtime packages and Npgsql per target framework ([60bbbaf](https://github.com/ZeroAlloc-Net/ZeroAlloc.EventSourcing/commit/60bbbaf9fad982de2e019afc0bd4acd3a9b855d3))
+
 ## [2.0.2](https://github.com/ZeroAlloc-Net/ZeroAlloc.EventSourcing/compare/ZeroAlloc.EventSourcing-v2.0.1...ZeroAlloc.EventSourcing-v2.0.2) (2026-11-23)
 
 
