@@ -22,13 +22,11 @@ public sealed class SqlServerEventStoreHealthCheck : IHealthCheck
     {
         try
         {
-            #pragma warning disable MA0004
-            await using var conn = new SqlConnection(_connectionString);
-            #pragma warning restore MA0004
+            var conn = new SqlConnection(_connectionString);
+            await using var connScope = conn.ConfigureAwait(false);
             await conn.OpenAsync(cancellationToken).ConfigureAwait(false);
-            #pragma warning disable MA0004
-            await using var cmd = conn.CreateCommand();
-            #pragma warning restore MA0004
+            var cmd = conn.CreateCommand();
+            await using var cmdScope = cmd.ConfigureAwait(false);
             cmd.CommandText = "SELECT 1";
             await cmd.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
             return HealthCheckResult.Healthy();

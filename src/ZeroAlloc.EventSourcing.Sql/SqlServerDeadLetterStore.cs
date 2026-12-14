@@ -108,9 +108,7 @@ public sealed class SqlServerDeadLetterStore : IDeadLetterStore
 
         using var conn = new SqlConnection(_connectionString);
         await conn.OpenAsync(ct).ConfigureAwait(false);
-        #pragma warning disable MA0004
         using var cmd = conn.CreateCommand();
-        #pragma warning restore MA0004
         cmd.CommandText = """
             INSERT INTO dbo.dead_letters
                 (consumer_id, stream_id, position, event_type, payload, exception_type, exception_message, failed_at,
@@ -153,9 +151,7 @@ public sealed class SqlServerDeadLetterStore : IDeadLetterStore
     {
         using var conn = new SqlConnection(_connectionString);
         await conn.OpenAsync(ct).ConfigureAwait(false);
-        #pragma warning disable MA0004
         using var cmd = conn.CreateCommand();
-        #pragma warning restore MA0004
         cmd.CommandText = """
             SELECT consumer_id, stream_id, position, event_type, payload, exception_type, exception_message, failed_at,
                    event_id, occurred_at, correlation_id, causation_id
@@ -163,9 +159,8 @@ public sealed class SqlServerDeadLetterStore : IDeadLetterStore
             ORDER BY id
             """;
 
-        #pragma warning disable MA0004
-        await using var reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-        #pragma warning restore MA0004
+        var reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
+        await using var readerScope = reader.ConfigureAwait(false);
 
         while (await reader.ReadAsync(ct).ConfigureAwait(false))
         {

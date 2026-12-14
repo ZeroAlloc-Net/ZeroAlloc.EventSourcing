@@ -149,9 +149,8 @@ internal static class SqlServerSchema
         cmd.Parameters.AddWithValue("@table", "dbo." + table);
 
         var found = new List<(NVarCharColumn, string?)>();
-        #pragma warning disable MA0004
-        await using var reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-        #pragma warning restore MA0004
+        var reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
+        await using var readerScope = reader.ConfigureAwait(false);
         while (await reader.ReadAsync(ct).ConfigureAwait(false))
         {
             var name = reader.GetString(0);
@@ -222,9 +221,8 @@ internal static class SqlServerSchema
         cmd.Parameters.AddWithValue("@table", "dbo." + table);
 
         var indexes = new List<IndexDefinition>();
-        #pragma warning disable MA0004
-        await using var reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-        #pragma warning restore MA0004
+        var reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
+        await using var readerScope = reader.ConfigureAwait(false);
         while (await reader.ReadAsync(ct).ConfigureAwait(false))
         {
             var id = reader.GetInt32(0);

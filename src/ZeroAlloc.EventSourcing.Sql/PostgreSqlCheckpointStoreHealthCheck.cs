@@ -35,12 +35,10 @@ public sealed class PostgreSqlCheckpointStoreHealthCheck : IHealthCheck
     {
         try
         {
-            #pragma warning disable MA0004
-            await using var conn = await OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
-            #pragma warning restore MA0004
-            #pragma warning disable MA0004
-            await using var cmd = conn.CreateCommand();
-            #pragma warning restore MA0004
+            var conn = await OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
+            await using var connScope = conn.ConfigureAwait(false);
+            var cmd = conn.CreateCommand();
+            await using var cmdScope = cmd.ConfigureAwait(false);
             cmd.CommandText = "SELECT 1";
             await cmd.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
             return HealthCheckResult.Healthy();
