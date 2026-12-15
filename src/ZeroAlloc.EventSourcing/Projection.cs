@@ -121,7 +121,7 @@ public abstract class Projection<TReadModel>
     /// </remarks>
     /// <param name="event">The event envelope to apply to the read model.</param>
     /// <param name="ct">Cancellation token for graceful shutdown (default: <see cref="CancellationToken.None"/>).</param>
-    /// <returns>A completed <see cref="ValueTask"/> if the event was processed, or a faulted one if <paramref name="ct"/> signals cancellation.</returns>
+    /// <returns>A completed <see cref="ValueTask"/> if the event was processed, or a canceled one if <paramref name="ct"/> signals cancellation.</returns>
     public virtual ValueTask HandleAsync(EventEnvelope @event, CancellationToken ct = default)
     {
         // Nothing here ever suspends, so no async state machine. A synchronous throw, including a

@@ -25,8 +25,21 @@ In steady state (after JIT warmup), what the library itself allocates:
 | Append | 0 B | `EventStore` itself, asserted by `EventStoreAllocationTests`; the adapter allocates what its driver needs |
 | Aggregate save | 0 B | Asserted by `AggregateRepositoryAllocationTests` |
 | Read a stream | 0 B | `ReadAsync` returns a struct reader over pooled state; asserted by `EventStoreReadAllocationTests` |
-| Replay state | 0 B | State is a struct on the stack |
-| Snapshot read, in-memory store | 0 B | |
+| Replay state | 0 B | State is a struct on the stack; asserted by `ReplayAllocationTests`, which replays through the generated `ApplyEvent` |
+| Snapshot read, in-memory store | 0 B | Asserted by `ReplayAllocationTests`, for an existing and a missing snapshot |
+
+These figures hold while the adapter or store completes synchronously, as the in-memory adapter does.
+A store that returns a pending task, as every SQL adapter does, makes the `async` methods above
+suspend, and each suspension allocates the state machine box of the method. Asserted by
+`PendingStoreAllocationTests` and `EventStoreAllocationTests`, per call:
+
+| Operation | Allocation with a pending store |
+|-----------|---------------------------------|
+| `EventStore.AppendAsync` | 248 B |
+| `AggregateRepository.LoadAsync` | 240 B |
+| `AggregateRepository.SaveAsync` | 240 B |
+| `SnapshotCachingRepositoryDecorator.LoadAsync` | 600 B |
+| `SnapshotCachingRepositoryDecorator.SaveAsync` | 360 B |
 
 Deserialized events, envelopes from a storage adapter and the adapter's own buffers come on top.
 Loading an aggregate through the in-memory adapter with the System.Text.Json serializer measures
@@ -38,8 +51,8 @@ The library targets "zero allocations" in the following operations:
 
 1. **Appending events and saving aggregates** — `EventStore` and `AggregateRepository` allocate nothing of their own
 2. **Aggregate state replay** — State is a struct, lives on the stack, never allocated
-3. **Event application to state** — Pure function, no side effects, no allocations
-4. **Reading snapshot data** — In-memory store uses no allocations; SQL stores allocate event envelopes only
+3. **Event application to state** — The generated dispatch copies the struct state and allocates nothing; asserted by `ReplayAllocationTests`
+4. **Reading snapshot data** — The in-memory store allocates nothing, asserted by `ReplayAllocationTests`; SQL stores allocate event envelopes only
 
 The allocations shown in benchmarks represent:
 - Event envelope objects (unavoidable when deserializing from store)
