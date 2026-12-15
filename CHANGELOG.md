@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.0.4](https://github.com/ZeroAlloc-Net/ZeroAlloc.EventSourcing/compare/ZeroAlloc.EventSourcing-v2.0.3...ZeroAlloc.EventSourcing-v2.0.4) (2026-12-15)
+
+
+### Bug Fixes
+
+* configure await on async disposal instead of suppressing MA0004 ([0d1043f](https://github.com/ZeroAlloc-Net/ZeroAlloc.EventSourcing/commit/0d1043fcab4ad351d5c99dbfb6b3c3d23483361b)), refs [#669](https://github.com/ZeroAlloc-Net/ZeroAlloc.EventSourcing/issues/669)
+
 ## [2.0.3](https://github.com/ZeroAlloc-Net/ZeroAlloc.EventSourcing/compare/ZeroAlloc.EventSourcing-v2.0.2...ZeroAlloc.EventSourcing-v2.0.3) (2026-12-13)
 
 
