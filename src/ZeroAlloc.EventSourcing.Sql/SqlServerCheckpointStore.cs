@@ -61,9 +61,7 @@ public sealed class SqlServerCheckpointStore : ICheckpointStore
 
         using var conn = new SqlConnection(_connectionString);
         await conn.OpenAsync(ct).ConfigureAwait(false);
-        #pragma warning disable MA0004
         using var cmd = conn.CreateCommand();
-        #pragma warning restore MA0004
         cmd.CommandText = $"SELECT position FROM {TableName} WHERE consumer_id = @consumer_id";
         cmd.Parameters.AddWithValue("@consumer_id", consumerId);
 
@@ -80,9 +78,7 @@ public sealed class SqlServerCheckpointStore : ICheckpointStore
 
         using var conn = new SqlConnection(_connectionString);
         await conn.OpenAsync(ct).ConfigureAwait(false);
-        #pragma warning disable MA0004
         using var cmd = conn.CreateCommand();
-        #pragma warning restore MA0004
         cmd.CommandText = $"""
             MERGE INTO {TableName} AS target
             USING (SELECT @consumer_id AS consumer_id) AS source
@@ -107,9 +103,7 @@ public sealed class SqlServerCheckpointStore : ICheckpointStore
 
         using var conn = new SqlConnection(_connectionString);
         await conn.OpenAsync(ct).ConfigureAwait(false);
-        #pragma warning disable MA0004
         using var cmd = conn.CreateCommand();
-        #pragma warning restore MA0004
         cmd.CommandText = $"DELETE FROM {TableName} WHERE consumer_id = @consumer_id";
         cmd.Parameters.AddWithValue("@consumer_id", consumerId);
 

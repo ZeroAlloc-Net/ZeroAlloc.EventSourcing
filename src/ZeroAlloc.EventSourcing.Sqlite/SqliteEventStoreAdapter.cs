@@ -34,9 +34,7 @@ public sealed class SqliteEventStoreAdapter : IEventStoreAdapter
     public async ValueTask EnsureSchemaAsync(CancellationToken ct = default)
     {
         var conn = new SqliteConnection(_connectionString);
-#pragma warning disable MA0004
-        await using var _ = conn;
-#pragma warning restore MA0004
+        await using var _ = conn.ConfigureAwait(false);
         await conn.OpenAsync(ct).ConfigureAwait(false);
         using var cmd = conn.CreateCommand();
         cmd.CommandText = """
@@ -68,18 +66,14 @@ public sealed class SqliteEventStoreAdapter : IEventStoreAdapter
             return Result<AppendResult, StoreError>.Success(new AppendResult(id, expectedVersion));
 
         var conn = new SqliteConnection(_connectionString);
-#pragma warning disable MA0004
-        await using var _ = conn;
-#pragma warning restore MA0004
+        await using var _ = conn.ConfigureAwait(false);
         await conn.OpenAsync(ct).ConfigureAwait(false);
 
         // IsolationLevel.Serializable on Microsoft.Data.Sqlite issues BEGIN IMMEDIATE,
         // acquiring the write lock up-front. This avoids "database is locked" races on
         // concurrent appenders; SQLite is single-writer and BEGIN IMMEDIATE ensures correct ordering.
         var tx = (SqliteTransaction)await conn.BeginTransactionAsync(IsolationLevel.Serializable, ct).ConfigureAwait(false);
-#pragma warning disable MA0004
-        await using var __ = tx;
-#pragma warning restore MA0004
+        await using var __ = tx.ConfigureAwait(false);
 
         try
         {
@@ -139,9 +133,7 @@ public sealed class SqliteEventStoreAdapter : IEventStoreAdapter
         [EnumeratorCancellation] CancellationToken ct)
     {
         var conn = new SqliteConnection(_connectionString);
-#pragma warning disable MA0004
-        await using var _ = conn;
-#pragma warning restore MA0004
+        await using var _ = conn.ConfigureAwait(false);
         await conn.OpenAsync(ct).ConfigureAwait(false);
 
         using var cmd = conn.CreateCommand();
@@ -163,9 +155,7 @@ public sealed class SqliteEventStoreAdapter : IEventStoreAdapter
             cmd.Parameters.AddWithValue("@limit", limit);
 
         var reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-#pragma warning disable MA0004
-        await using var __ = reader;
-#pragma warning restore MA0004
+        await using var __ = reader.ConfigureAwait(false);
         while (await reader.ReadAsync(ct).ConfigureAwait(false))
         {
             var perStreamPos  = reader.GetInt64(0);

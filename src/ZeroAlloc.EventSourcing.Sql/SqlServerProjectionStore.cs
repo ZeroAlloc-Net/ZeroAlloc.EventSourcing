@@ -73,9 +73,7 @@ public sealed class SqlServerProjectionStore : IProjectionStore
 
         using var conn = new SqlConnection(_connectionString);
         await conn.OpenAsync(ct).ConfigureAwait(false);
-        #pragma warning disable MA0004
         using var cmd = conn.CreateCommand();
-        #pragma warning restore MA0004
         cmd.CommandText = $"""
             MERGE INTO {TableName} AS target
             USING (SELECT @projection_key AS projection_key) AS source
@@ -101,9 +99,7 @@ public sealed class SqlServerProjectionStore : IProjectionStore
 
         using var conn = new SqlConnection(_connectionString);
         await conn.OpenAsync(ct).ConfigureAwait(false);
-        #pragma warning disable MA0004
         using var cmd = conn.CreateCommand();
-        #pragma warning restore MA0004
         cmd.CommandText = $"SELECT state FROM {TableName} WHERE projection_key = @projection_key";
         cmd.Parameters.AddWithValue("@projection_key", key);
 
@@ -119,9 +115,7 @@ public sealed class SqlServerProjectionStore : IProjectionStore
 
         using var conn = new SqlConnection(_connectionString);
         await conn.OpenAsync(ct).ConfigureAwait(false);
-        #pragma warning disable MA0004
         using var cmd = conn.CreateCommand();
-        #pragma warning restore MA0004
         cmd.CommandText = $"DELETE FROM {TableName} WHERE projection_key = @projection_key";
         cmd.Parameters.AddWithValue("@projection_key", key);
 

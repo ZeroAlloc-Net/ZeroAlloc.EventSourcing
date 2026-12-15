@@ -45,9 +45,8 @@ public sealed class PostgreSqlDeadLetterStore : IDeadLetterStore
     /// <param name="ct">A cancellation token.</param>
     public async ValueTask EnsureSchemaAsync(CancellationToken ct = default)
     {
-        #pragma warning disable MA0004
-        await using var connection = await _dataSource.OpenConnectionAsync(ct).ConfigureAwait(false);
-        #pragma warning restore MA0004
+        var connection = await _dataSource.OpenConnectionAsync(ct).ConfigureAwait(false);
+        await using var connectionScope = connection.ConfigureAwait(false);
         using var command = connection.CreateCommand();
         command.CommandText = """
             CREATE TABLE IF NOT EXISTS dead_letters (
@@ -80,9 +79,8 @@ public sealed class PostgreSqlDeadLetterStore : IDeadLetterStore
         var payload = _serializer.Serialize(envelope.Event).ToArray();
         var failedAt = DateTimeOffset.UtcNow;
 
-        #pragma warning disable MA0004
-        await using var connection = await _dataSource.OpenConnectionAsync(ct).ConfigureAwait(false);
-        #pragma warning restore MA0004
+        var connection = await _dataSource.OpenConnectionAsync(ct).ConfigureAwait(false);
+        await using var connectionScope = connection.ConfigureAwait(false);
         using var command = connection.CreateCommand();
         command.CommandText = """
             INSERT INTO dead_letters
@@ -124,9 +122,8 @@ public sealed class PostgreSqlDeadLetterStore : IDeadLetterStore
     /// </exception>
     public async IAsyncEnumerable<DeadLetterEntry> ReadAllAsync([EnumeratorCancellation] CancellationToken ct = default)
     {
-        #pragma warning disable MA0004
-        await using var connection = await _dataSource.OpenConnectionAsync(ct).ConfigureAwait(false);
-        #pragma warning restore MA0004
+        var connection = await _dataSource.OpenConnectionAsync(ct).ConfigureAwait(false);
+        await using var connectionScope = connection.ConfigureAwait(false);
         using var command = connection.CreateCommand();
         command.CommandText = """
             SELECT consumer_id, stream_id, position, event_type, payload, exception_type, exception_message, failed_at,
@@ -135,9 +132,8 @@ public sealed class PostgreSqlDeadLetterStore : IDeadLetterStore
             ORDER BY id
             """;
 
-        #pragma warning disable MA0004
-        await using var reader = await command.ExecuteReaderAsync(ct).ConfigureAwait(false);
-        #pragma warning restore MA0004
+        var reader = await command.ExecuteReaderAsync(ct).ConfigureAwait(false);
+        await using var readerScope = reader.ConfigureAwait(false);
 
         while (await reader.ReadAsync(ct).ConfigureAwait(false))
         {

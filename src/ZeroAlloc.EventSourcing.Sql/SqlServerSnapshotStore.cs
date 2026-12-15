@@ -52,9 +52,8 @@ public sealed class SqlServerSnapshotStore<TState> : ISnapshotStore<TState> wher
             """;
         cmd.Parameters.AddWithValue("@stream_id", streamId.Value);
 
-        #pragma warning disable MA0004
-        await using var reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-        #pragma warning restore MA0004
+        var reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
+        await using var readerScope = reader.ConfigureAwait(false);
 
         if (await reader.ReadAsync(ct).ConfigureAwait(false))
         {

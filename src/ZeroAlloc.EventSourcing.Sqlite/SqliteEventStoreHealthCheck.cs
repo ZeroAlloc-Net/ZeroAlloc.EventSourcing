@@ -25,9 +25,8 @@ public sealed class SqliteEventStoreHealthCheck : IHealthCheck
     {
         try
         {
-#pragma warning disable MA0004
-            await using var conn = new SqliteConnection(_connectionString);
-#pragma warning restore MA0004
+            var conn = new SqliteConnection(_connectionString);
+            await using var connScope = conn.ConfigureAwait(false);
             await conn.OpenAsync(cancellationToken).ConfigureAwait(false);
             using var cmd = conn.CreateCommand();
             cmd.CommandText = "SELECT 1";
