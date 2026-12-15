@@ -120,3 +120,78 @@ public class EventStoreUpcasterTests
             .Which.CustomerId.Should().Be("subbed");
     }
 }
+
+public class EventStoreEmptyUpcasterPipelineTests
+{
+    private sealed class NoRegistry : IEventTypeRegistry
+    {
+        public bool TryGetType(string eventType, out Type? type)
+        {
+            type = null;
+            return false;
+        }
+
+        public string GetTypeName(Type type) => type.Name;
+    }
+
+    private static EventStore NewStore(IUpcasterPipeline? pipeline)
+        => new(new InMemoryEventStoreAdapter(), new JsonEventSerializer(), new NoRegistry(), pipeline);
+
+    [Fact]
+    public void EmptyPipeline_IsSkippedOnRead()
+        => NewStore(new UpcasterPipeline([])).UpcastsOnRead.Should().BeFalse();
+
+    [Fact]
+    public void PipelineWithAnUpcaster_IsKept()
+    {
+        var pipeline = new UpcasterPipeline([new UpcasterRegistration(typeof(int), typeof(long), o => (long)(int)o)]);
+
+        NewStore(pipeline).UpcastsOnRead.Should().BeTrue();
+    }
+
+    [Fact]
+    public void CustomPipeline_IsKept()
+        => NewStore(new CustomPipeline()).UpcastsOnRead.Should().BeTrue();
+
+    [Fact]
+    public void NoPipeline_StaysNone()
+        => NewStore(null).UpcastsOnRead.Should().BeFalse();
+
+    [Fact]
+    public void Di_WithoutUpcasters_ResolvesAnEmptyPipeline_AndTheStoreSkipsIt()
+    {
+        var services = new ServiceCollection();
+        services.AddEventSourcing();
+
+        using var provider = services.BuildServiceProvider();
+        var pipeline = provider.GetRequiredService<IUpcasterPipeline>();
+
+        pipeline.Should().BeOfType<UpcasterPipeline>();
+        pipeline.TryUpcast(new object(), out _).Should().BeFalse();
+        NewStore(pipeline).UpcastsOnRead.Should().BeFalse();
+    }
+
+    [Fact]
+    public void Di_UpcasterRegisteredAfterAddEventSourcing_IsNotMissed()
+    {
+        var services = new ServiceCollection();
+        var builder = services.AddEventSourcing();
+        builder.AddUpcaster<int, long>(i => i);
+
+        using var provider = services.BuildServiceProvider();
+        var pipeline = provider.GetRequiredService<IUpcasterPipeline>();
+
+        NewStore(pipeline).UpcastsOnRead.Should().BeTrue();
+        pipeline.TryUpcast(5, out var upgraded).Should().BeTrue();
+        upgraded.Should().Be(5L);
+    }
+
+    private sealed class CustomPipeline : IUpcasterPipeline
+    {
+        public bool TryUpcast(object oldEvent, out object upgraded)
+        {
+            upgraded = oldEvent;
+            return false;
+        }
+    }
+}
