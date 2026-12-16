@@ -30,8 +30,9 @@ In steady state (after JIT warmup), what the library itself allocates:
 
 These figures hold while the adapter or store completes synchronously, as the in-memory adapter does.
 A store that returns a pending task, as every SQL adapter does, makes the `async` methods above
-suspend, and each suspension allocates the state machine box of the method. Asserted by
-`PendingStoreAllocationTests` and `EventStoreAllocationTests`, per call:
+suspend, and each method invocation that suspends allocates the state machine box of the method
+(the default builder boxes on the first suspension and reuses that box for later awaits in the same
+call). Asserted by `PendingStoreAllocationTests` and `EventStoreAllocationTests`, per call:
 
 | Operation | Allocation with a pending store |
 |-----------|---------------------------------|
