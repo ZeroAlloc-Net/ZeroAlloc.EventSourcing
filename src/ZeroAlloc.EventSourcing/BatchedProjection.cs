@@ -153,6 +153,9 @@ public abstract class BatchedProjection<TReadModel> : FilteredProjection<TReadMo
             var flush = FlushBatchAsync(_batchView, ct);
             if (flush.IsCompletedSuccessfully)
             {
+                // A completed ValueTask may be backed by an IValueTaskSource, which is only
+                // released to its pool by GetResult.
+                flush.GetAwaiter().GetResult();
                 _batch.Clear();
                 return default;
             }

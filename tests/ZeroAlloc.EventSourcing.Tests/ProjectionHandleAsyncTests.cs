@@ -1,4 +1,5 @@
 using AwesomeAssertions;
+using System.Threading.Tasks.Sources;
 using ZeroAlloc.TestHelpers;
 
 namespace ZeroAlloc.EventSourcing.Tests;
@@ -186,6 +187,63 @@ public class ProjectionHandleAsyncTests
         state.Flushed.Should().Equal(1);
     }
 
+    [Fact]
+    public async Task Batched_WhenTheFlushCompletesThroughAValueTaskSource_ConsumesItsResult()
+    {
+        // A pooled IValueTaskSource is recycled in GetResult; a completed one that is dropped
+        // unconsumed is never returned to its pool.
+        var (projection, state) = Create(Mode.Batched, batchSize: 1);
+        var batched = (BatchedTestProjection)projection;
+        var source = new CompletedSource();
+        state.FlushSource = source;
+
+        await batched.HandleAsync(Envelope);
+        source.GetResultCalls.Should().Be(1);
+
+        await batched.FlushAsync();
+        source.GetResultCalls.Should().Be(1, "the batch was cleared, so there is nothing left to flush");
+    }
+
+    [Fact]
+    public async Task Batched_WhenTheFlushFaultsThroughACompletedValueTaskSource_ReturnsAFaultedTask_AndKeepsTheBatch()
+    {
+        var boom = new InvalidOperationException("flush failed");
+        var (projection, state) = Create(Mode.Batched, batchSize: 1);
+        var batched = (BatchedTestProjection)projection;
+        var source = new CompletedSource { Failure = boom };
+        state.FlushSource = source;
+
+        var task = batched.HandleAsync(Envelope);
+        var act = async () => await task;
+        (await act.Should().ThrowAsync<InvalidOperationException>()).Which.Should().BeSameAs(boom);
+        source.GetResultCalls.Should().Be(1);
+
+        state.FlushSource = null;
+        await batched.FlushAsync();
+        state.Flushed.Should().Equal(1);
+    }
+
+    private sealed class CompletedSource : IValueTaskSource
+    {
+        public int GetResultCalls { get; private set; }
+        public Exception? Failure { get; set; }
+
+        public ValueTask AsValueTask() => new(this, 0);
+
+        public void GetResult(short token)
+        {
+            GetResultCalls++;
+            if (Failure is { } ex)
+                throw ex;
+        }
+
+        public ValueTaskSourceStatus GetStatus(short token)
+            => Failure is null ? ValueTaskSourceStatus.Succeeded : ValueTaskSourceStatus.Faulted;
+
+        public void OnCompleted(Action<object?> continuation, object? state, short token, ValueTaskSourceOnCompletedFlags flags)
+            => continuation(state);
+    }
+
     [Theory]
     [MemberData(nameof(Modes))]
     public void HandleAsync_OnTheCompletedPath_DoesNotAllocate(Mode mode)
@@ -214,6 +272,7 @@ public class ProjectionHandleAsyncTests
         public Exception? ApplyThrows { get; set; }
         public Exception? FlushThrows { get; set; }
         public TaskCompletionSource? FlushGate { get; set; }
+        public CompletedSource? FlushSource { get; set; }
         public List<int> Flushed { get; } = [];
         public bool RecordFlushes { get; set; } = true;
     }
@@ -258,6 +317,8 @@ public class ProjectionHandleAsyncTests
         {
             if (state.FlushThrows is { } ex)
                 throw ex;
+            if (state.FlushSource is { } source)
+                return source.AsValueTask();
             if (state.FlushGate is { } gate)
                 return new ValueTask(FlushLater(gate.Task, batch.Count));
             if (state.RecordFlushes)
