@@ -1,14 +1,17 @@
 using BenchmarkDotNet.Attributes;
+using BenchmarkDotNet.Configs;
 
 namespace ZeroAlloc.EventSourcing.Benchmarks;
 
 /// <summary>
 /// The type registry lookups on the append and read paths: the dictionary pair the generator used to
 /// emit against the switches it emits now. Both registries are hand-written copies of the emitted
-/// shape, so the numbers compare the two lookup strategies, not generated source.
+/// shape, so the numbers compare the two lookup strategies, not generated source. One baseline per
+/// category: each ratio compares the same lookup, name to type or type to name.
 /// </summary>
 [SimpleJob(warmupCount: 3, invocationCount: 5)]
 [MemoryDiagnoser]
+[GroupBenchmarksBy(BenchmarkLogicalGroupRule.ByCategory)]
 [Config(typeof(BenchmarkConfig))]
 public class RegistryBenchmarks
 {
@@ -19,6 +22,7 @@ public class RegistryBenchmarks
 
     /// <summary>Resolves the three names with the dictionary registry.</summary>
     [Benchmark(Baseline = true)]
+    [BenchmarkCategory("TryGetType")]
     public int TryGetType_Dictionary()
     {
         var found = 0;
@@ -33,6 +37,7 @@ public class RegistryBenchmarks
 
     /// <summary>Resolves the three names with the switch registry.</summary>
     [Benchmark]
+    [BenchmarkCategory("TryGetType")]
     public int TryGetType_Switch()
     {
         var found = 0;
@@ -46,7 +51,8 @@ public class RegistryBenchmarks
     }
 
     /// <summary>Names the three types with the dictionary registry.</summary>
-    [Benchmark]
+    [Benchmark(Baseline = true)]
+    [BenchmarkCategory("GetTypeName")]
     public int GetTypeName_Dictionary()
     {
         var length = 0;
@@ -57,6 +63,7 @@ public class RegistryBenchmarks
 
     /// <summary>Names the three types with the switch registry.</summary>
     [Benchmark]
+    [BenchmarkCategory("GetTypeName")]
     public int GetTypeName_Switch()
     {
         var length = 0;
