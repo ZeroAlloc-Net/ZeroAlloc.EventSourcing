@@ -28,8 +28,14 @@ public sealed partial class EventStore : IEventStore
         _adapter = adapter;
         _serializer = serializer;
         _registry = registry;
-        _upcasterPipeline = upcasterPipeline;
+        // A pipeline with no registrations upcasts nothing, but would still look every event's type
+        // up per read. Registrations are fixed when the pipeline is built, so dropping it here
+        // cannot miss a later one.
+        _upcasterPipeline = upcasterPipeline is UpcasterPipeline { IsEmpty: true } ? null : upcasterPipeline;
     }
+
+    /// <summary>Whether reads run events through an upcaster pipeline.</summary>
+    internal bool UpcastsOnRead => _upcasterPipeline is not null;
 
     /// <inheritdoc/>
     public async ValueTask<Result<AppendResult, StoreError>> AppendAsync(

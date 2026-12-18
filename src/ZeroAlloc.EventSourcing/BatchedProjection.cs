@@ -67,6 +67,7 @@ public abstract class BatchedProjection<TReadModel> : FilteredProjection<TReadMo
 {
     private readonly int _batchSize;
     private readonly List<EventEnvelope> _batch = new();
+    private readonly IReadOnlyList<EventEnvelope> _batchView;
 
     /// <summary>
     /// Initializes a new batched projection with the specified batch size.
@@ -79,6 +80,7 @@ public abstract class BatchedProjection<TReadModel> : FilteredProjection<TReadMo
             throw new ArgumentException("Batch size must be at least 1.", nameof(batchSize));
 
         _batchSize = batchSize;
+        _batchView = _batch.AsReadOnly();
     }
 
     /// <summary>
@@ -99,24 +101,33 @@ public abstract class BatchedProjection<TReadModel> : FilteredProjection<TReadMo
     /// <param name="event">The event envelope to process.</param>
     /// <param name="ct">Cancellation token for graceful shutdown (default: <see cref="CancellationToken.None"/>).</param>
     /// <returns>A completed <see cref="ValueTask"/>.</returns>
-    public override async ValueTask HandleAsync(EventEnvelope @event, CancellationToken ct = default)
+    public override ValueTask HandleAsync(EventEnvelope @event, CancellationToken ct = default)
     {
-        ct.ThrowIfCancellationRequested();
-
-        // Apply filtering and state update using base implementation
-        if (IncludeEvent(@event))
+        try
         {
-            Current = Apply(Current, @event);
-            _batch.Add(@event);
+            ct.ThrowIfCancellationRequested();
 
-            // Flush if batch is full
-            if (_batch.Count >= _batchSize)
+            // Apply filtering and state update using base implementation
+            if (IncludeEvent(@event))
             {
-                await FlushAsync(ct).ConfigureAwait(false);
-            }
-        }
+                Current = Apply(Current, @event);
+                _batch.Add(@event);
 
-        await ValueTask.CompletedTask.ConfigureAwait(false);
+                // Flush if batch is full
+                if (_batch.Count >= _batchSize)
+                {
+                    return FlushAsync(ct);
+                }
+            }
+
+            return default;
+        }
+#pragma warning disable CA1031 // The exception is stored in the returned task, not swallowed.
+        catch (Exception ex)
+#pragma warning restore CA1031
+        {
+            return ProjectionTask.FromFailure(ex);
+        }
     }
 
     /// <summary>
@@ -128,17 +139,42 @@ public abstract class BatchedProjection<TReadModel> : FilteredProjection<TReadMo
     /// </remarks>
     /// <param name="ct">Cancellation token for graceful shutdown (default: <see cref="CancellationToken.None"/>).</param>
     /// <returns>A completed <see cref="ValueTask"/>.</returns>
-    public async ValueTask FlushAsync(CancellationToken ct = default)
+    public ValueTask FlushAsync(CancellationToken ct = default)
     {
-        ct.ThrowIfCancellationRequested();
-
-        if (_batch.Count > 0)
+        try
         {
-            await FlushBatchAsync(_batch.AsReadOnly(), ct).ConfigureAwait(false);
-            _batch.Clear();
-        }
+            ct.ThrowIfCancellationRequested();
 
-        await ValueTask.CompletedTask.ConfigureAwait(false);
+            if (_batch.Count == 0)
+            {
+                return default;
+            }
+
+            var flush = FlushBatchAsync(_batchView, ct);
+            if (flush.IsCompletedSuccessfully)
+            {
+                // A completed ValueTask may be backed by an IValueTaskSource, which is only
+                // released to its pool by GetResult.
+                flush.GetAwaiter().GetResult();
+                _batch.Clear();
+                return default;
+            }
+
+            return AwaitFlushAsync(flush);
+        }
+#pragma warning disable CA1031 // The exception is stored in the returned task, not swallowed.
+        catch (Exception ex)
+#pragma warning restore CA1031
+        {
+            return ProjectionTask.FromFailure(ex);
+        }
+    }
+
+    // Only reached when the batch flush really suspends or failed asynchronously.
+    private async ValueTask AwaitFlushAsync(ValueTask flush)
+    {
+        await flush.ConfigureAwait(false);
+        _batch.Clear();
     }
 
     /// <summary>

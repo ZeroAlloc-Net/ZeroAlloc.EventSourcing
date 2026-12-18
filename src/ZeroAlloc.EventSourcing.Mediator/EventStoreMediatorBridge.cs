@@ -26,6 +26,20 @@ public sealed class EventStoreMediatorBridge : IHostedService, IAsyncDisposable
     private readonly StreamId _streamId;
     private IEventSubscription? _subscription;
 
+    // Defined once: the delegates check the level before they format, and keep the StreamId
+    // unboxed. A LogDebug call with arguments boxes the struct and builds a params array first.
+    private static readonly Action<ILogger, string?, StreamId, Exception?> LogSkippedEvent =
+        LoggerMessage.Define<string?, StreamId>(
+            LogLevel.Debug,
+            new EventId(1, nameof(LogSkippedEvent)),
+            "Skipping non-notification event of type {EventType} on stream {StreamId}");
+
+    private static readonly Action<ILogger, string?, StreamId, Exception?> LogHandlerFailed =
+        LoggerMessage.Define<string?, StreamId>(
+            LogLevel.Error,
+            new EventId(2, nameof(LogHandlerFailed)),
+            "Mediator handler threw for event {EventType} on stream {StreamId}; swallowing to preserve subscription");
+
     /// <summary>
     /// Initializes a new bridge for a single stream. Normally constructed by the
     /// generator-emitted <c>PublishViaMediator</c> extension; direct construction is allowed.
@@ -88,9 +102,9 @@ public sealed class EventStoreMediatorBridge : IHostedService, IAsyncDisposable
     {
         if (envelope.Event is not INotification)
         {
-            _logger.LogDebug(
-                "Skipping non-notification event of type {EventType} on stream {StreamId}",
-                envelope.Event?.GetType().FullName, _streamId);
+            // The guard keeps the type-name lookup off the path when Debug is off.
+            if (_logger.IsEnabled(LogLevel.Debug))
+                LogSkippedEvent(_logger, envelope.Event?.GetType().FullName, _streamId, null);
             return;
         }
 
@@ -100,10 +114,7 @@ public sealed class EventStoreMediatorBridge : IHostedService, IAsyncDisposable
         }
         catch (Exception ex)
         {
-            _logger.LogError(
-                ex,
-                "Mediator handler threw for event {EventType} on stream {StreamId}; swallowing to preserve subscription",
-                envelope.Event.GetType().FullName, _streamId);
+            LogHandlerFailed(_logger, envelope.Event.GetType().FullName, _streamId, ex);
         }
     }
 }
