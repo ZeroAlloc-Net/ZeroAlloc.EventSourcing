@@ -1,14 +1,17 @@
 # Performance & Benchmarks
 
-Measured 2026-10-17 with BenchmarkDotNet v0.15.8 on an otherwise idle machine, on net10.0, the
-library's LTS framework:
+The registry rows were measured on 2026-12-16 on a dedicated laptop, on AC power in the high
+performance plan, with BenchmarkDotNet v0.15.8 on net10.0, the library's LTS framework:
 
 ```
-BenchmarkDotNet v0.15.8, Windows 11 (10.0.26300.9711)
+BenchmarkDotNet v0.15.8, Windows 11 (10.0.26300)
 12th Gen Intel Core i9-12900HK 2.50GHz, 1 CPU, 20 logical and 14 physical cores
-.NET SDK 10.0.402
-  net10.0 : .NET 10.0.13 (10.0.13, 10.0.1326.50504), X64 RyuJIT x86-64-v3
+.NET SDK 11.0.101
+  net10.0 : .NET 10.0.16, X64 RyuJIT x86-64-v3
 ```
+
+Every other table was measured on 2026-10-17, on the same CPU and OS, with .NET SDK 10.0.402 and
+.NET 10.0.13.
 
 > Allocations are exact. Speed is shown as same-run ratios; absolute timings are not published.
 
@@ -58,11 +61,32 @@ About 310 B per replayed event.
 
 ## Projection Application
 
+Re-measured 2026-12-16: the allocations are unchanged. The class has no baseline, so no time is published.
+
 | Operation | net10.0 |
 |---|---:|
 | Apply one event | 112 B |
 | Apply three events, dynamic dispatch | 224 B |
 | Apply three events, typed dispatch | 224 B |
+
+## Type registry lookups
+
+`RegistryBenchmarks` compares the dictionary pair the generator used to emit with the switches it emits
+now. Both registries are hand-written copies of the emitted shape, so the numbers compare the two
+lookup strategies, not generated source. Each row resolves or names three types, and the ratio is
+against the dictionary registry of the same lookup in the same run. Both lookups allocate 0 B.
+Measured on 2026-12-16 as described at the top: three launches, not pinned to cores.
+
+| Lookup, three types | Ratio to dictionary | Launch range | Allocated |
+|---|---:|---:|---:|
+| `TryGetType`, dictionary (baseline) | 1.00 | | 0 B |
+| `TryGetType`, switch | 0.58 | 0.41–0.81 | 0 B |
+| `GetTypeName`, dictionary (baseline) | 1.00 | | 0 B |
+| `GetTypeName`, switch | 0.38 | 0.32–0.46 | 0 B |
+
+These benchmarks run for a few hundred nanoseconds per call with a short job, and the timer reports
+in steps of 10 ns, so the launch ranges are wide. Read the result as "the switch is faster, by
+roughly a half to two thirds", not as a precise figure.
 
 ## Serialization
 

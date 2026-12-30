@@ -425,15 +425,10 @@ var newState = state with { Total = 1000 };  // Heap allocation
 
 ## Performance: Struct vs. Class vs. Record
 
-Benchmark results for replaying 100 events:
-
-| Approach | Latency | Allocations | Notes |
-|----------|---------|-------------|-------|
-| Struct (ZeroAlloc) | 214 μs | 32 KB (from I/O) | Only event envelope allocation |
-| Class | 412 μs | 134 KB | 1 allocation per event (~100 × 1 KB) |
-| Record | 401 μs | 128 KB | Records are classes, same as class |
-
-**Key insight:** Struct-based replay is 2x faster with 4x fewer allocations.
+A struct state is copied by value on each event, so replaying it allocates nothing: a test asserts
+0 B for replaying through the generated dispatch. A class or record state allocates a new object for
+every `with` expression. There is no benchmark in this repository that compares the three, so no
+latency or allocation figures are published here.
 
 ## When to Use Structs for State
 

@@ -123,15 +123,24 @@ public abstract class FilteredProjection<TReadModel> : Projection<TReadModel>
     /// <param name="event">The event envelope to process.</param>
     /// <param name="ct">Cancellation token for graceful shutdown (default: <see cref="CancellationToken.None"/>).</param>
     /// <returns>A completed <see cref="ValueTask"/>.</returns>
-    public override async ValueTask HandleAsync(EventEnvelope @event, CancellationToken ct = default)
+    public override ValueTask HandleAsync(EventEnvelope @event, CancellationToken ct = default)
     {
-        ct.ThrowIfCancellationRequested();
-
-        if (IncludeEvent(@event))
+        try
         {
-            Current = Apply(Current, @event);
-        }
+            ct.ThrowIfCancellationRequested();
 
-        await ValueTask.CompletedTask.ConfigureAwait(false);
+            if (IncludeEvent(@event))
+            {
+                Current = Apply(Current, @event);
+            }
+
+            return default;
+        }
+#pragma warning disable CA1031 // The exception is stored in the returned task, not swallowed.
+        catch (Exception ex)
+#pragma warning restore CA1031
+        {
+            return ProjectionTask.FromFailure(ex);
+        }
     }
 }

@@ -32,6 +32,9 @@ public sealed class UpcasterPipeline : IUpcasterPipeline
             r => (r.Apply, r.ToType));
     }
 
+    /// <summary>Whether no upcaster is registered, so <see cref="TryUpcast"/> can never change an event.</summary>
+    internal bool IsEmpty => _chain.Count == 0;
+
     /// <inheritdoc/>
     public bool TryUpcast(object oldEvent, out object upgraded)
     {

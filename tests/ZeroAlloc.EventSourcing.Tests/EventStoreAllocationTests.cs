@@ -1,4 +1,5 @@
 using AwesomeAssertions;
+using ZeroAlloc.EventSourcing.TestSupport;
 using ZeroAlloc.Results;
 using ZeroAlloc.TestHelpers;
 
@@ -35,6 +36,43 @@ public class EventStoreAllocationTests
             $"EventStore.AppendAsync of {eventCount} events");
 
         adapter.LastCount.Should().Be(eventCount);
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(64)]
+    public async Task AppendAsync_WithAPendingAdapter_AllocatesOnlyTheStateMachineBox(int eventCount)
+    {
+        // The adapter hands out a task that is still pending, as every SQL adapter does, so AppendAsync
+        // must suspend. Each measured call first completes the previous one, which puts its pooled
+        // buffer back: the figure is the steady state of a service, not a pool that keeps growing.
+        var pending = new PendingOperations();
+        var source = pending.Add(Result<AppendResult, StoreError>.Success(new AppendResult(new StreamId("s"), new StreamPosition(1))));
+        var store = new EventStore(new PendingAdapter(source), new CachedSerializer(), new ConstantRegistry());
+        var id = new StreamId("alloc-stream");
+        var events = new object[eventCount];
+        for (var i = 0; i < events.Length; i++)
+            events[i] = new OrderPlaced("ORD-1", 1m);
+        var memory = new ReadOnlyMemory<object>(events);
+        var last = default(ValueTask<Result<AppendResult, StoreError>>);
+
+        // Budget 248 B: the box the default async builder allocates when AppendAsync suspends, the same
+        // for 1 and 64 events. A pooled builder would take it to 0 but changes behaviour for callers
+        // that block on a pending ValueTask, so it waits for the next major.
+        AllocationGate.AssertBudget(
+            248,
+            Iterations,
+            () =>
+            {
+                pending.CompletePending();
+                last = store.AppendAsync(id, memory, StreamPosition.Start);
+                if (last.IsCompleted)
+                    throw new InvalidOperationException("AppendAsync did not suspend on a pending adapter.");
+            },
+            $"EventStore.AppendAsync of {eventCount} events with a pending adapter");
+
+        pending.CompletePending();
+        (await last).IsSuccess.Should().BeTrue();
     }
 
     [Fact]
@@ -101,6 +139,20 @@ public class EventStoreAllocationTests
             return ValueTask.FromResult(Result<AppendResult, StoreError>.Success(
                 new AppendResult(id, new StreamPosition(expectedVersion.Value + events.Length))));
         }
+
+        public IAsyncEnumerable<RawEvent> ReadAsync(StreamId id, StreamPosition from, CancellationToken ct = default)
+            => throw new NotSupportedException();
+
+        public ValueTask<IEventSubscription> SubscribeAsync(
+            StreamId id, StreamPosition from, Func<RawEvent, CancellationToken, ValueTask> handler, CancellationToken ct = default)
+            => throw new NotSupportedException();
+    }
+
+    private sealed class PendingAdapter(PendingSource<Result<AppendResult, StoreError>> source) : IEventStoreAdapter
+    {
+        public ValueTask<Result<AppendResult, StoreError>> AppendAsync(
+            StreamId id, ReadOnlyMemory<RawEvent> events, StreamPosition expectedVersion, CancellationToken ct = default)
+            => source.Start();
 
         public IAsyncEnumerable<RawEvent> ReadAsync(StreamId id, StreamPosition from, CancellationToken ct = default)
             => throw new NotSupportedException();

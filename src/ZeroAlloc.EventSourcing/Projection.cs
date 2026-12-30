@@ -121,11 +121,22 @@ public abstract class Projection<TReadModel>
     /// </remarks>
     /// <param name="event">The event envelope to apply to the read model.</param>
     /// <param name="ct">Cancellation token for graceful shutdown (default: <see cref="CancellationToken.None"/>).</param>
-    /// <returns>A completed <see cref="ValueTask"/> if the event was processed, or a faulted one if <paramref name="ct"/> signals cancellation.</returns>
-    public virtual async ValueTask HandleAsync(EventEnvelope @event, CancellationToken ct = default)
+    /// <returns>A completed <see cref="ValueTask"/> if the event was processed, or a canceled one if <paramref name="ct"/> signals cancellation.</returns>
+    public virtual ValueTask HandleAsync(EventEnvelope @event, CancellationToken ct = default)
     {
-        ct.ThrowIfCancellationRequested();
-        Current = Apply(Current, @event);
-        await ValueTask.CompletedTask.ConfigureAwait(false);
+        // Nothing here ever suspends, so no async state machine. A synchronous throw, including a
+        // cancelled token, still comes back inside the returned task, as it did when this was async.
+        try
+        {
+            ct.ThrowIfCancellationRequested();
+            Current = Apply(Current, @event);
+            return default;
+        }
+#pragma warning disable CA1031 // The exception is stored in the returned task, not swallowed.
+        catch (Exception ex)
+#pragma warning restore CA1031
+        {
+            return ProjectionTask.FromFailure(ex);
+        }
     }
 }
