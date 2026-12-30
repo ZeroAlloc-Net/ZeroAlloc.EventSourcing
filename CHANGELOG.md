@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.0.5](https://github.com/ZeroAlloc-Net/ZeroAlloc.EventSourcing/compare/ZeroAlloc.EventSourcing-v2.0.4...ZeroAlloc.EventSourcing-v2.0.5) (2026-12-30)
+
+
+### Performance Improvements
+
+* cut allocations and lookups on the event sourcing hot path ([#677](https://github.com/ZeroAlloc-Net/ZeroAlloc.EventSourcing/issues/677)) ([75eae49](https://github.com/ZeroAlloc-Net/ZeroAlloc.EventSourcing/commit/75eae496999665a89e815928b0fbe35e28cdddf0))
+
 ## [2.0.4](https://github.com/ZeroAlloc-Net/ZeroAlloc.EventSourcing/compare/ZeroAlloc.EventSourcing-v2.0.3...ZeroAlloc.EventSourcing-v2.0.4) (2026-12-15)
 
 
